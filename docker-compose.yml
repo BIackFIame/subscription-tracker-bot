@@ -1,0 +1,17 @@
+version: "3.8"
+services:
+  subscription-tracker-bot:
+    build: .
+    container_name: subscription-tracker-bot
+    restart: unless-stopped
+    environment:
+      - ALLOWED_USER_ID=${ALLOWED_USER_ID}
+      # - SUBS_DB=/app/data/subscriptions.db   # по умолчанию так и есть
+    volumes:
+      - ./data:/app/data:rw
+    secrets:
+      - bot_token
+
+secrets:
+  bot_token:
+    file: ./secrets/BOT_TOKEN
