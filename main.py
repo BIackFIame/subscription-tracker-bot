@@ -41,11 +41,9 @@ AVG_DAYS_IN_MONTH = Decimal("30.4375")        # 365/12
 
 # -------------------- База --------------------
 def init_db() -> None:
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    try:
-        os.chmod(os.path.dirname(DB_PATH), 0o700)
-    except Exception:
-        pass
+    directory = os.path.dirname(DB_PATH)
+    if directory:
+        os.makedirs(directory, mode=0o700, exist_ok=True)
 
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -83,10 +81,9 @@ def next_charge(start: date, freq: str, today: date) -> date:
         return start
     d = start
     if freq == "daily":
-        days = (today - d).days
-        return d + timedelta(days=days + 1)
+        return today
     if freq == "weekly":
-        weeks = ((today - d).days // 7) + 1
+        weeks = ((today - d).days + 6) // 7
         return d + timedelta(days=weeks * 7)
     if freq == "monthly":
         y, m = d.year, d.month
@@ -166,7 +163,7 @@ HELP_TEXT = (
     "  /add  — добавить подписку (диалог).\n"
     "  /list — список подписок.\n"
     "  /delete <ID> — удалить подписку.\n"
-    "  /summary — расходы в месяц/год.\n"
+    "  /summary — расходы по валютам и частоте.\n"
     "  /upcoming [N] — ближайшие списания (по умолчанию 10).\n"
     "  /cancel — отменить текущий диалог.\n"
 )
@@ -205,7 +202,10 @@ async def add_conversation(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(ADD_STEPS[1], parse_mode=ParseMode.MARKDOWN)
             return
         if step == 1:
-            state["amount"] = str(to_decimal(text))
+            amount = to_decimal(text)
+            if not amount.is_finite() or amount <= 0:
+                raise ValueError
+            state["amount"] = str(amount)
             state["step"] = 2
             await update.message.reply_text(ADD_STEPS[2], reply_markup=currency_keyboard(), parse_mode=ParseMode.MARKDOWN)
             return
