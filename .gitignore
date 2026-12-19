@@ -1,3 +1,9 @@
 data
 .env
 BOT_TOKEN
+
+.venv/
+__pycache__/
+*.pyc
+*.db
+secrets/
